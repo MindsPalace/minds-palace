@@ -1,0 +1,13 @@
+create table public.mp_profiles (id uuid primary key references auth.users on delete cascade, username text not null check (username ~ '^[A-Za-z0-9_]{3,24}$'));
+create unique index mp_username_unique on public.mp_profiles(lower(username));
+alter table public.mp_profiles enable row level security;
+create policy own_profile on public.mp_profiles for select to authenticated using (id=auth.uid());
+create policy create_profile on public.mp_profiles for insert to authenticated with check (id=auth.uid());
+create table public.mp_characters (owner uuid not null references auth.users on delete cascade, id text not null, payload jsonb not null, share_token uuid unique, updated_at timestamptz not null default now(), primary key(owner,id), check (length(id)<=100), check (octet_length(payload::text)<=2000000));
+alter table public.mp_characters enable row level security;
+create policy own_characters on public.mp_characters for all to authenticated using (owner=auth.uid()) with check (owner=auth.uid());
+create function public.mp_limit() returns trigger language plpgsql set search_path=public as $$ begin perform pg_advisory_xact_lock(hashtextextended(new.owner::text,0)); if not exists(select 1 from mp_characters where owner=new.owner and id=new.id) and (select count(*) from mp_characters where owner=new.owner)>=10 then raise exception 'Maximum 10 characters per account'; end if; return new; end $$;
+create trigger mp_limit before insert on public.mp_characters for each row execute function public.mp_limit();
+create function public.mp_shared(token uuid) returns jsonb language sql security definer set search_path=public as $$ select payload from mp_characters where share_token=token $$;
+revoke all on function public.mp_shared(uuid) from public;
+grant execute on function public.mp_shared(uuid) to anon,authenticated;
