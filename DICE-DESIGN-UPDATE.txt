@@ -1,0 +1,42 @@
+MIND'S PALACE v0.4.50 - Approved artwork, roll visuals and class filters
+
+INSTALLATION
+Choose ONE of the two deployment packages and extract it before uploading.
+Default deployment: upload index.html, startup.html, compatibility.html,
+DICE-DESIGN-UPDATE.txt and assets/ (preserve every subfolder) into the root of
+existing GitHub repository. index.html is intentionally the lightweight entry;
+the full game is in the separate JS files, and compatibility.html is the
+bundled fallback. Do not combine these files or flatten assets/.
+Startup-only: contains everything except index.html. Upload and open
+/startup.html; the old root page remains unchanged.
+Complete repository ZIP: contains all prior repository files as well.
+Keep existing account-config.js and Supabase SQL files. No migration needed.
+Confirm footer v0.4.50 (or v0.4.50 compatibility mode).
+
+DESIGN
+- D20 brand mark, descending D12/D10/D8/D6/D4 homepage topic markers,
+  restrained accents for supported character, reference, campaign and encounter
+  headings; class cards are intentionally exceptions and use actual health dice.
+- All 18 class cards use the provided health dice and class types.
+  Martials 7, Half Casters 4, Full Casters 7. Filter buttons toggle on/off;
+  the Classes and subclasses heading resets, as does navigation away and back.
+- Twelve transparent WebP files in assets/v450/dice; gold corrected dark D10.
+  Theme switches update image sources. Nonessential decorative images are lazy.
+- Roll icons use actual dice types and counts, including mixed formulas,
+  advantage/disadvantage and critical dice. Existing compact six-icons-per-term
+  limit remains; complete quantities labeled. Numeric results stay separate.
+  Roll parser, calculator, spell data, save mechanics and SQL unchanged.
+- Existing plain-text health-level-up and older check buttons receive artwork
+  without changing their handlers. The original PC and NPC health rules are unchanged.
+
+TESTING
+Chromium harness with simulated account/network: eight routes opened after
+recoverable asset failures; search/theme/menu during startup; class filtering
+and deselection on 320/390/768/1280 widths, light and dark, reset via heading
+and route; class header and die box collision checks; actual image decoding;
+PC and encounter-linked NPC skill sheets (22 D20 controls each); mixed dice,
+advantage, PC critical and healing popups, numerical-only result areas.
+Parser and calculator text compared byte-for-byte; rulebook data, startup.js,
+account configuration and SQL identical to v0.4.49. JavaScript syntax checked.
+Not measured on live GitHub, physical phones or production Supabase. The full
+compatibility page was syntax checked, not separately navigated in production.
