@@ -1,0 +1,24 @@
+Mind's Palace V0.4.48 - Mobile startup / first-screen loading
+
+INSTALLATION
+Upload the contents of Minds-Palace-v0.4.48-deployment.zip to the existing repository root, retaining the assets/v448/ directory and its four JavaScript files. Keep account-config.js and existing assets/v446/ print files. Alternatively, use the complete repository archive. Replacing index.html alone is NOT sufficient. No SQL migration is required. Verify the footer reads v0.4.48.
+
+CHANGES
+- Initial HTML contains the actual Game Information screen, navigation, search input, and all existing styles rather than waiting for the game runtime to render it.
+- Theme and menu controls operate before the runtime is ready. Early page links retain the chosen route; an Account click opens the real account dialog when initialization finishes. Search text entered during loading is retained, and the existing paged search runs when the game data is ready. A small status line explains this handoff.
+- Former embedded scripts and data now reside in versioned assets/v448/startup.js, data.js, spell-engine.js, and app.js. Deferred classic scripts preserve dependency ordering. The remote Supabase library and account configuration are also deferred, rather than parser-blocking the initial screen. Core and feature installation is kept together to avoid exposing partially initialized gameplay controls.
+- Both original JSON data payloads were verified to be identical, including all 299 spell audit records. Spell calculation, PC/NPC gameplay, and existing cloud/guest saving implementations are retained. Search text is also preserved across same-home rerenders.
+- Missing critical application assets display a retry message. The existing print assets remain loaded on demand.
+
+MEASUREMENTS (file sizes, not real network speed)
+V0.4.47 index.html: 2,947,368 bytes; gzip 749,453 bytes.
+V0.4.48 index.html: 123,521 bytes; gzip 24,140 bytes.
+Initial HTML reduced 95.81% raw, 96.78% gzip. Full local startup assets still total about 3.00 MB raw / 756 KB gzip (excluding existing third-party library and account-config.js). This is primarily an earlier first-screen architecture, not a reduction of total game data. Separate assets can be cached independently by the browser subject to hosting cache policies.
+
+VERIFICATION
+- Node syntax checks: all four new JavaScript files passed.
+- Chromium in-memory tests: initial home visible with game assets withheld; theme and menu work; early search is retained and returns the correct result after loading; queued Account dialog opens; route selected before loading opens correctly.
+- Responsive navigation at 320, 390, 768, 1280px; initial and loaded mobile screenshots visually inspected.
+- Direct routes: Player Creator, My Sheets, NPC Creator, Campaigns, Encounter Builder, Weapon List, filtered Spell List, Pre-Made NPCs. No runtime errors in these guest-mode tests.
+- Both embedded JSON payloads compared exactly; no changes to the SQL migration.
+- Normal browser network navigation was blocked by the testing environment. The browser harness rendered the actual shell and injected the actual external script contents in declared order. Real hosted deferred loading, cold mobile connection timings, signed-in Supabase startup and physical phones were not tested. Full functionality still waits for required assets (and cloud features for the account connection); no guarantee of instant startup.
