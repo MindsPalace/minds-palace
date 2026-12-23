@@ -1,0 +1,11 @@
+Mind's Palace V0.4.48 - Optional startup preview
+
+Upload startup.html and the assets folder to the existing GitHub repository root. Preserve the directory structure. Do not rename or delete your current index.html. Keep your existing account-config.js and database files.
+
+Open https://kristophercarlson2005.github.io/minds-palace/startup.html to use the faster version. The normal root URL still opens the old index.html, so its startup speed is unchanged. All V0.4.48 application data is in the included assets/v448 files; print assets from V0.4.46 are also included.
+
+This is a second entry page, not a plugin for the old page. Both pages use the same origin and existing account/local storage. Avoid simultaneously editing the same character in both. The existing password reset redirect still points to the normal root URL.
+
+When ready to make the faster version the default, back up the original index.html and replace it with a copy of startup.html named index.html. Keep the assets folders in place. No SQL migration is needed.
+
+The preview entry is byte-for-byte identical to the V0.4.48 index.html. Only its filename changes. The archive and local asset references were checked; hosted behavior of the alternate URL has not been tested.
