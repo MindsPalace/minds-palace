@@ -1,4 +1,4 @@
--- Mind's Palace 0.4.33: cloud-only campaigns and atomic GM transfer; run in Supabase SQL Editor.
+-- Mind's Palace 0.4.55: cloud-only campaigns and atomic GM transfer; run in Supabase SQL Editor.
 begin;
 create table if not exists public.mp_shared_campaigns (
  id uuid primary key default gen_random_uuid(), name text not null check(length(name) between 1 and 120),
@@ -37,6 +37,7 @@ revoke all on function public.mp_campaign432_source(text,uuid,text) from public,
 create or replace function public.mp_campaign432_view(a public.mp_shared_entries, u uuid, r text) returns jsonb
 language plpgsql stable security definer set search_path=pg_catalog,public as $$
 declare j jsonb:=to_jsonb(a); live jsonb; d jsonb; safe jsonb:='{}'; begin
+ if a.kind='encounter' and r<>'gm' then return (j-'payload')||jsonb_build_object('payload',jsonb_build_object('title',a.payload->>'title','text',a.payload->>'text')); end if;
  if a.kind not in ('pc','npc') then return j; end if;
  live:=public.mp_campaign432_source(a.kind,a.author,a.payload->>'source');
  if live is null then return null; end if;
@@ -97,6 +98,30 @@ on conflict(campaign,account) do update set role='gm';
 update public.mp_shared_members m set role='player' from public.mp_shared_campaigns c
 where m.campaign=c.id and m.account<>c.creator and m.role='gm';
 create unique index if not exists mp_shared_one_gm433 on public.mp_shared_members(campaign) where role='gm';
+-- Standalone encounter plans. Existing installations keep their table and policies.
+create table if not exists public.mp_planning_records(owner uuid not null references auth.users on delete cascade,id text not null,kind text not null,payload jsonb not null,updated_at timestamptz not null default now(),primary key(owner,id));
+alter table public.mp_planning_records enable row level security;
+grant select,insert,update,delete on public.mp_planning_records to authenticated;
+drop policy if exists mp_plan_owner434 on public.mp_planning_records;
+create policy mp_plan_owner434 on public.mp_planning_records for all to authenticated using(owner=auth.uid()) with check(owner=auth.uid());
+create or replace function public.mp_plan_save434(p_id text,p_old jsonb,p_new jsonb) returns jsonb language plpgsql security invoker set search_path=pg_catalog,public as $$
+declare u uuid:=auth.uid(); prior jsonb; begin
+ if u is null then raise exception 'Sign in first'; end if;
+ if p_new->>'kind' is distinct from 'encounter' or p_new->>'id' is distinct from p_id or octet_length(p_new::text)>2000000 then raise exception 'Invalid encounter or encounter too large'; end if;
+ perform pg_advisory_xact_lock(hashtextextended(u::text||':'||p_id,0));
+ select payload||jsonb_build_object('id',id::text,'kind',kind) into prior from public.mp_planning_records where owner=u and id::text=p_id and kind='encounter' for update;
+ if prior is distinct from p_old then raise exception 'Encounter changed on another device. Your edit was not applied; reopen the latest version.'; end if;
+ if prior is null then insert into public.mp_planning_records(owner,id,kind,payload) select r.owner,r.id,r.kind,r.payload from jsonb_populate_record(null::public.mp_planning_records,jsonb_build_object('owner',u,'id',p_id,'kind','encounter','payload',p_new)) r;
+ else update public.mp_planning_records set payload=p_new,updated_at=now() where owner=u and id::text=p_id and kind='encounter'; end if;
+ return jsonb_build_object('ok',true);
+end $$;
+revoke all on function public.mp_plan_save434(text,jsonb,jsonb) from public,anon;
+grant execute on function public.mp_plan_save434(text,jsonb,jsonb) to authenticated;
+do $$ begin if exists(select 1 from pg_publication where pubname='supabase_realtime') then
+ if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='mp_planning_records') then alter publication supabase_realtime add table public.mp_planning_records; end if;
+ if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='mp_characters') then alter publication supabase_realtime add table public.mp_characters; end if;
+ if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='mp_npcs') then alter publication supabase_realtime add table public.mp_npcs; end if;
+ end if; end $$;
 -- All access goes through one authenticated RPC. Never return a private entry to a player.
 create or replace function public.mp_campaign433(p_action text, p_campaign uuid default null, p_args jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $$
@@ -121,6 +146,23 @@ begin
    return jsonb_build_object('id',c.id,'name',c.name,'role',r,'creator',c.creator,'invite',case when r='gm' then c.invite else null end,
     'members',coalesce((select jsonb_agg(jsonb_build_object('id',m.account,'role',m.role,'name',coalesce(p.username,'Member'))) from public.mp_shared_members m left join public.mp_profiles p on p.id=m.account where m.campaign=c.id),'[]'::jsonb),
     'entries',coalesce((select jsonb_agg(v.j order by a.updated_at) from public.mp_shared_entries a cross join lateral (select public.mp_campaign432_view(a,u,r) as j) v where a.campaign=c.id and v.j is not null and (r='gm' or a.kind in ('pc','session','group_note','reveal') or (a.kind in ('npc','encounter','roll') and a.visible) or (a.kind='roll' and a.author=u))),'[]'::jsonb));
+ elsif p_action='library' then
+   return coalesce((select jsonb_agg(q.j order by q.j->>'name',q.j->>'id') from (
+      select jsonb_build_object('id',a.id::text,'kind','pc','name',coalesce(a.payload->'data'->>'name','Unnamed PC'),'level',jsonb_array_length(a.payload->'data'->'levels')) as j
+      from public.mp_characters a where a.owner=u and a.payload->>'step'='4' and jsonb_typeof(a.payload->'data'->'levels')='array'
+      union all
+      select jsonb_build_object('id',a.id::text,'kind','npc','name',coalesce(a.payload->>'name','Unnamed NPC'),'level',coalesce(a.payload->'target','0'::jsonb)) as j
+      from public.mp_npcs a where r='gm' and a.owner=u and a.payload->>'finished'='true'
+   ) q),'[]'::jsonb);
+ elsif p_action='import_encounter434' then
+   if r<>'gm' then raise exception 'GM only'; end if;
+   source_id:=p_args->>'source';
+   select payload into src from public.mp_planning_records where owner=u and id::text=source_id and kind='encounter';
+   if src is null then raise exception 'Saved encounter not found in your account'; end if;
+   d:=p_args->'plan';
+   if jsonb_typeof(d) is distinct from 'object' or d->>'id' is distinct from source_id or jsonb_typeof(d->'combatants') is distinct from 'array' or jsonb_array_length(d->'combatants')>100 or octet_length(d::text)>1800000 then raise exception 'Invalid or oversized encounter'; end if;
+   insert into public.mp_shared_entries(campaign,kind,author,payload,visible) values(c.id,'encounter',u,jsonb_build_object('title',src->>'name','text',coalesce(src->>'notes',''),'plan',d,'source',source_id),false) returning id into target;
+   return jsonb_build_object('id',target);
  elsif p_action='rotate' then
    if r<>'gm' then raise exception 'GM only'; end if; update public.mp_shared_campaigns set invite=gen_random_uuid() where id=c.id;
  elsif p_action='transfer' then
@@ -200,6 +242,7 @@ begin
        end if;
        update public.mp_shared_entries set payload=d,revision=revision+1,updated_at=now() where id=e.id;
        if e.kind in ('pc','npc') then return jsonb_build_object('ok',true,'revision',e.revision+1,'source_version',md5((d->'sheet')::text)); end if;
+       return jsonb_build_object('ok',true,'revision',e.revision+1);
      end if;
    end if;
  else raise exception 'Unknown action'; end if;
