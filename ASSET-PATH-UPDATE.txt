@@ -1,0 +1,9 @@
+Mind's Palace v0.4.51 - Asset Path Correction
+
+Based on the supplied GitHub archive minds-palace-main (2).zip (commit 4f13605f987450f21bca2caac67af56dd8a9ff10). The archive contains all 12 approved WebP dice files, four application scripts and four print assets at repository root, not in the assets folders referenced by v0.4.50.
+
+Upload index.html, startup.html, compatibility.html and app.js from this patch directly into your repository root, replacing those four files. Leave the existing root-level data.js, spell-engine.js, startup.js, account-config.js, dice WebP images, character PNGs/PDF and SQL files in place. No folders need to be created. Do not upload the ZIP itself. Commit changes to the GitHub Pages branch.
+
+Updated both lightweight pages and the compatibility page to use root-level dice files. Updated startup fetch URLs to the root scripts with a version query to avoid old cached scripts. Updated print asset paths in app.js and compatibility.html. Footer now v0.4.51. All images are unchanged; no gameplay, account settings or SQL changes.
+
+Verification: 12 WebP files decode; actual startup markup in an in-memory Chromium harness decoded all 24 homepage artwork instances in both themes at 320, 390, 768 and 1280 pixels, class filter toggles and four roll scenarios passed. index.html and startup.html are identical. The compatibility page was path- and syntax-checked, not interactively tested. Full network navigation was blocked by the test environment; production GitHub Pages and Supabase were not tested.
