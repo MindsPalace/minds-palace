@@ -1337,7 +1337,7 @@ let queued=false;new MutationObserver(()=>{if(!queued){queued=true;requestAnimat
 })();
 
 ;
-document.addEventListener('DOMContentLoaded',()=>{if(window.MPAccount429?.user&&window.MPAccount429?.cloud)window.MPNPCPublic?.ensureWorkspace(false).catch(e=>{let p=document.querySelector('header small[role=status]');if(p)p.textContent='NPC workspace unavailable: '+e.message;});});
+{const initializeNPCWorkspace=()=>{if(window.MPAccount429?.user&&window.MPAccount429?.cloud)window.MPNPCPublic?.ensureWorkspace(false).catch(e=>{let p=document.querySelector('header small[role=status]');if(p)p.textContent='NPC workspace unavailable: '+e.message;});};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initializeNPCWorkspace,{once:true});else initializeNPCWorkspace();}
 ;
 
 /* V0.4.37: light dismissal for website dialogs, including dynamically created sheets. */

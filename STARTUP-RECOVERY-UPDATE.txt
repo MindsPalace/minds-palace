@@ -1,0 +1,19 @@
+MIND'S PALACE V0.4.49 - STARTUP RECOVERY
+
+INSTALLATION
+- If visitors use the main GitHub Pages URL, upload the contents of the deployment ZIP to the repository root. Replace index.html and startup.html; include compatibility.html and the entire assets/v449 and assets/v446 directories. Do not upload the enclosing ZIP itself.
+- If you want to preserve your existing index.html, use the startup-only ZIP instead. It replaces startup.html without touching index.html. The faster, fixed version is then at /minds-palace/startup.html, not the default root URL.
+- Both packages retain the existing account-config.js and Supabase migrations on your repository. If you are installing from scratch, use the complete repository ZIP; preserve your own account configuration.
+- Keep older asset directories for cached versions. Wait for GitHub Pages to finish deploying the commit; footer should read v0.4.49 on the normal startup path.
+
+WHAT CHANGED
+V0.4.48's global asset error listener permanently marked boot failed, disabled the app with inert, and required a manual location.reload(). V0.4.49 removes that terminal state and top-of-page failure message/button. The initial screen, search field, theme and menu remain interactive while assets download. A selected page or pending search has a small inline progress message instead.
+Local application files and the existing Supabase dependency download concurrently, with bounded request timeouts and automatic exponential-backoff retries. An alternate Supabase CDN is attempted if the primary fails. Invalid HTML/404/503 and network failures cannot execute as scripts. Required scripts execute once, in dependency order, after valid downloads. The pending route, theme, search and account request are preserved. The NPC DOM-ready initialization hook now works even when DOMContentLoaded has already occurred.
+A full-site compatibility.html is available for persistent local missing assets (after checking that the fallback exists) or an initialization exception. It is generated from the same full application source used to create V0.4.48, with a pending-search/account handoff and version marker; it does not contain the failed startup loader, avoiding a redirect loop. Opening the lightweight page using file:// also uses this compatibility path because local fetch may be restricted by browsers. On normal hosted visits the compatibility file is not fetched. No changes to PC/NPC calculations, mana, or database schema.
+
+VALIDATION
+- Actual Chromium in-memory shell and application with mocked network/SDK: network error and HTTP 503 on data.js, invalid HTML on app.js, 404 on account-config.js and failed primary CDN recovered automatically. All local dependencies executed once; early search retained; no retry banner, app not inert after recovery. Theme/menu usable during recovery.
+- Navigation after recovery tested for My Sheets, Player Creator, NPC Creator, Campaigns, Encounter Builder, filtered spell list, Pre-Made NPCs, and Game Information. Layout width checked at 320, 390, 768, 1280 px.
+- Separate Chromium test: queued Campaigns navigation and Account popup after temporary spell-engine failure passed.
+- Two inline shell scripts, four new JS assets, 30 executable compatibility scripts passed Node syntax checks. Data, spell engine, and startup helper files are byte-identical to v0.4.48; app.js changed only DOM-ready initialization.
+- Live GitHub Pages network, actual CDN delivery, production Supabase, physical mobile devices, and hosted compatibility navigation not verified here. CDN library could not be downloaded for local vendoring (environment DNS blocked). Sustained offline operation or permanent hosting failure cannot be guaranteed; the screen stays available and requests retry while connectivity recovers. The compatibility path may take longer to load.
